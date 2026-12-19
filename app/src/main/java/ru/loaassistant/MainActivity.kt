@@ -65,11 +65,11 @@ class MainActivity : Activity() {
         val hero = card().apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.rgb(82, 43, 139), Color.rgb(43, 31, 82), Color.rgb(32, 29, 65))).apply { cornerRadius = dp(20).toFloat() }
-            addView(text("✦  LOA ASSISTANT", 23f, gold, true))
+            addView(text("✦  LOA ASSISTANT", 25f, gold, true))
             gap(this, 5)
-            addView(text("Помощник по событию «Исследование руин»", 13f))
+            addView(text("Умный помощник для события «Исследование руин»", 13f))
             gap(this, 12)
-            addView(text("ТЕСТОВАЯ ВЕРСИЯ  •  0.2.0", 11f, Color.rgb(226, 211, 255), true))
+            addView(text("CONTROL CENTER  •  ВЕРСИЯ 0.3.0", 11f, Color.rgb(226, 211, 255), true))
         }
         page.addView(hero)
         gap(page, 14)
@@ -77,9 +77,9 @@ class MainActivity : Activity() {
         val quick = card()
         quick.addView(title("Быстрый запуск"))
         gap(quick, 5)
-        quick.addView(text("Открой игру на карте события. Для первого раза проверь координаты на одном королевстве.", 13f, muted))
+        quick.addView(text("Запусти событие из игры или управляй им через компактную панель поверх экрана. Перед запуском проверь координаты.", 13f, muted))
         gap(quick, 12)
-        quick.addView(action("▶  ЗАПУСТИТЬ 6 КОРОЛЕВСТВ", gold) {
+        quick.addView(action("▶  ЗАПУСТИТЬ АВТОМАТИЗАЦИЮ", gold) {
             save(prefs)
             val service = LoaAccessibilityService.instance
             if (service == null) status.text = "Сначала включи службу специальных возможностей."
@@ -92,7 +92,7 @@ class MainActivity : Activity() {
             LoaAccessibilityService.instance?.stopRuinsRun(); status.text = "Автоматизация остановлена."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         row.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        row.addView(action("▣  Плавающее окно", Color.rgb(190, 166, 255)) { openFloatingWindow() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(action("▣  Открыть мини-панель", Color.rgb(190, 166, 255)) { openFloatingWindow() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         quick.addView(row)
         page.addView(quick)
         gap(page, 12)
@@ -131,11 +131,11 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }.also { it.layoutParams = LinearLayout.LayoutParams(-1, dp(48)) })
         gap(permissions, 8)
-        permissions.addView(text("Для плавающей панели Android попросит разрешить отображение поверх других приложений.", 12f, muted))
+        permissions.addView(text("Разреши отображение поверх других приложений, чтобы пользоваться мини-панелью прямо во время игры. Её можно перетаскивать за надпись LOA.", 12f, muted))
         page.addView(permissions)
         gap(page, 12)
 
-        status = text("Готов к работе. Сначала откалибруй координаты и протестируй одно королевство.", 13f, gold)
+        status = text("● ГОТОВ К РАБОТЕ  ·  Сначала откалибруй координаты и проверь одно королевство.", 13f, gold)
         status.setPadding(dp(4), dp(6), dp(4), dp(8))
         page.addView(status)
         page.addView(text("Важно: управление выполняется по координатам, распознавания элементов пока нет. Во время теста следи за экраном игры.", 11f, muted))
