@@ -1,16 +1,12 @@
 # LOA Assistant
 
-Тестовый Android-проект для League of Angels: Возвращение.
+Android helper for the "Исследование руин" event in League of Angels: Возвращение.
 
-## Первая цель
-Подготовить приложение и проверить установку на Android 15. Планируемая автоматизация события «Исследование руин»:
-- 6 королевств;
-- до 10 вопросительных значков в каждом;
-- пауза 8 секунд после каждого нажатия;
-- «Получить все» для каждого королевства;
-- закрыть окно награды и вернуться в главное меню.
+## Current prototype
+- Accessibility-service gesture runner.
+- Configurable screen coordinates for 6 kingdom tiles, 10 question-mark targets, the "Получить все" button, and reward-window close point.
+- Waits 8 seconds between question-mark taps.
+- Repeats through six kingdoms and uses Back navigation after reward dismissal.
 
-**Важно:** в текущей версии автоматизация ещё не реализована. Кнопка запуска отключена. Сборка предназначена для проверки установки и интерфейса.
-
-## Сборка
-GitHub Actions собирает debug APK при push в main или вручную через workflow_dispatch. Файл APK сохраняется как артефакт workflow.
+## Important limitations
+This is a coordinate-driven prototype, not image recognition. The user must calibrate all coordinates for their device and game layout. Do not start until coordinates are checked on the actual game screen. The current script assumes the same 10 question-mark positions and collect/reward positions in each kingdom. It has not yet been validated against the live game; stop it if the game layout differs.
