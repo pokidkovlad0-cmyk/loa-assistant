@@ -20,6 +20,9 @@ class FloatingWidgetService : Service() {
     private var panel: View? = null
     private lateinit var params: WindowManager.LayoutParams
 
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -33,32 +36,45 @@ class FloatingWidgetService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 8, 10, 8)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            minimumWidth = dp(268)
+            minimumHeight = dp(76)
             background = GradientDrawable().apply {
-                setColor(Color.argb(238, 29, 21, 52))
-                cornerRadius = 26f
-                setStroke(2, Color.rgb(204, 169, 255))
+                setColor(Color.argb(245, 29, 21, 52))
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(2), Color.rgb(204, 169, 255))
             }
         }
         val brand = TextView(this).apply {
             text = "✦ LOA"
-            textSize = 13f
+            textSize = 17f
             setTextColor(Color.rgb(255, 215, 132))
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(8, 8, 10, 8)
+            setPadding(dp(8), dp(8), dp(12), dp(8))
+            minWidth = dp(76)
+            minHeight = dp(54)
+            contentDescription = "Перетащить панель"
         }
         root.addView(brand)
-        root.addView(makeButton("▶", Color.rgb(255, 207, 112)) {
-            val ok = LoaAccessibilityService.instance?.startRuinsRun() ?: false
-            Toast.makeText(this, if (ok) "Автоматизация запущена" else "Проверь службу и координаты", Toast.LENGTH_SHORT).show()
+        root.addView(makeButton("▶", Color.rgb(255, 207, 112), "Запустить") {
+            val service = LoaAccessibilityService.instance
+            val ok = service?.startRuinsRun() ?: false
+            Toast.makeText(
+                this,
+                if (ok) "Автоматизация запущена" else "Не удалось запустить. Проверь разрешения и настройку экрана.",
+                Toast.LENGTH_LONG
+            ).show()
         })
-        root.addView(makeButton("■", Color.rgb(239, 125, 139)) {
+        root.addView(makeButton("■", Color.rgb(239, 125, 139), "Остановить") {
             LoaAccessibilityService.instance?.stopRuinsRun()
             Toast.makeText(this, "Остановлено", Toast.LENGTH_SHORT).show()
         })
-        root.addView(makeButton("×", Color.rgb(190, 166, 255)) { stopSelf() })
+        root.addView(makeButton("×", Color.rgb(190, 166, 255), "Закрыть панель") {
+            stopSelf()
+        })
         brand.setOnTouchListener(DragTouchListener())
+
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -67,32 +83,35 @@ class FloatingWidgetService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 16
-            y = 160
+            x = dp(16)
+            y = dp(120)
         }
         panel = root
         windowManager.addView(root, params)
     }
 
-    private fun makeButton(label: String, color: Int, action: () -> Unit) = TextView(this).apply {
+    private fun makeButton(
+        label: String,
+        color: Int,
+        description: String,
+        action: () -> Unit
+    ) = TextView(this).apply {
         text = label
-        textSize = 16f
+        textSize = 23f
         setTextColor(Color.rgb(30, 21, 44))
         gravity = Gravity.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(13, 8, 13, 8)
+        minWidth = dp(54)
+        minHeight = dp(54)
+        setPadding(dp(10), dp(8), dp(10), dp(8))
         background = GradientDrawable().apply {
             setColor(color)
-            cornerRadius = 18f
+            cornerRadius = dp(17).toFloat()
         }
-        layoutParams = LinearLayout.LayoutParams(-2, 42).apply {
-            leftMargin = 4
+        layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply {
+            leftMargin = dp(6)
         }
-        contentDescription = when (label) {
-            "▶" -> "Запустить"
-            "■" -> "Остановить"
-            else -> "Закрыть панель"
-        }
+        contentDescription = description
         setOnClickListener { action() }
     }
 
@@ -101,6 +120,7 @@ class FloatingWidgetService : Service() {
         private var startY = 0
         private var touchX = 0f
         private var touchY = 0f
+
         override fun onTouch(v: View, event: MotionEvent): Boolean {
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
