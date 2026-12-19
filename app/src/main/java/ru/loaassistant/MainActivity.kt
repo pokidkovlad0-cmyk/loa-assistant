@@ -68,7 +68,7 @@ class MainActivity : Activity() {
             gap(this, 6)
             addView(text("Помощник для события «Исследование руин»", 14f))
             gap(this, 12)
-            addView(text("ВЕРСИЯ 0.4.0", 11f, Color.rgb(226, 211, 255), true))
+            addView(text("ВЕРСИЯ 0.4.2", 11f, Color.rgb(226, 211, 255), true))
         }
         page.addView(hero)
         gap(page, 14)
