@@ -49,6 +49,7 @@ class LoaAccessibilityService : AccessibilityService() {
     private fun tapKingdom() {
         if (!running) return
         if (kingdomIndex >= kingdomPoints.size) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
             running = false
             return
         }
