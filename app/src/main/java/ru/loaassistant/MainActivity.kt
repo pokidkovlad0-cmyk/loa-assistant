@@ -85,10 +85,9 @@ class MainActivity : Activity() {
             val service = LoaAccessibilityService.instance
             if (service == null) {
                 status.text = "Служба специальных возможностей выключена. Включи её ниже."
-            } else if (!service.startRuinsRun()) {
-                status.text = "Автоматизация пока не настроена для этого экрана. Нужна калибровка под твою игру."
             } else {
-                status.text = "Автоматизация запущена."
+                service.startRuinsRun()
+                status.text = service.lastError
             }
         }.also { it.layoutParams = LinearLayout.LayoutParams(-1, dp(56)) })
         gap(controls, 9)
@@ -132,7 +131,11 @@ class MainActivity : Activity() {
         page.addView(permissions)
         gap(page, 12)
 
-        status = text("● ГОТОВ К РАБОТЕ", 13f, gold)
+        status = text(
+            if (LoaAccessibilityService.instance == null) "● СЛУЖБА НЕ ПОДКЛЮЧЕНА"
+            else "● СЛУЖБА ПОДКЛЮЧЕНА",
+            13f, gold
+        )
         status.setPadding(dp(4), dp(8), dp(4), dp(8))
         page.addView(status)
         page.addView(text(
