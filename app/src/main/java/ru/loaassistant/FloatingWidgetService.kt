@@ -31,45 +31,68 @@ class FloatingWidgetService : Service() {
     private fun showPanel() {
         if (panel != null) return
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(14, 11, 14, 12)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(10, 8, 10, 8)
             background = GradientDrawable().apply {
-                setColor(Color.argb(242, 35, 25, 62)); cornerRadius = 22f
-                setStroke(2, Color.rgb(185, 146, 255))
+                setColor(Color.argb(238, 29, 21, 52))
+                cornerRadius = 26f
+                setStroke(2, Color.rgb(204, 169, 255))
             }
         }
-        val header = TextView(this).apply {
-            text = "✦ LOA  ⋮"; textSize = 15f; setTextColor(Color.rgb(255, 211, 115))
-            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            setPadding(4, 2, 4, 10)
+        val brand = TextView(this).apply {
+            text = "✦ LOA"
+            textSize = 13f
+            setTextColor(Color.rgb(255, 215, 132))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(8, 8, 10, 8)
         }
-        root.addView(header)
-        root.addView(makeButton("▶ Старт", Color.rgb(255, 205, 103)) {
+        root.addView(brand)
+        root.addView(makeButton("▶", Color.rgb(255, 207, 112)) {
             val ok = LoaAccessibilityService.instance?.startRuinsRun() ?: false
-            Toast.makeText(this, if (ok) "Запущено" else "Проверь службу и координаты", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (ok) "Автоматизация запущена" else "Проверь службу и координаты", Toast.LENGTH_SHORT).show()
         })
-        root.addView(makeButton("■ Стоп", Color.rgb(232, 117, 129)) {
+        root.addView(makeButton("■", Color.rgb(239, 125, 139)) {
             LoaAccessibilityService.instance?.stopRuinsRun()
             Toast.makeText(this, "Остановлено", Toast.LENGTH_SHORT).show()
         })
-        root.addView(makeButton("— Скрыть", Color.rgb(190, 166, 255)) { stopSelf() })
-        header.setOnTouchListener(DragTouchListener())
+        root.addView(makeButton("×", Color.rgb(190, 166, 255)) { stopSelf() })
+        brand.setOnTouchListener(DragTouchListener())
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.START; x = 18; y = 180 }
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 16
+            y = 160
+        }
         panel = root
         windowManager.addView(root, params)
     }
 
     private fun makeButton(label: String, color: Int, action: () -> Unit) = TextView(this).apply {
-        text = label; textSize = 13f; setTextColor(Color.rgb(28, 20, 43)); gravity = Gravity.CENTER
-        typeface = Typeface.DEFAULT_BOLD; setPadding(15, 11, 15, 11)
-        background = GradientDrawable().apply { setColor(color); cornerRadius = 14f }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 }
+        text = label
+        textSize = 16f
+        setTextColor(Color.rgb(30, 21, 44))
+        gravity = Gravity.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(13, 8, 13, 8)
+        background = GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = 18f
+        }
+        layoutParams = LinearLayout.LayoutParams(-2, 42).apply {
+            leftMargin = 4
+        }
+        contentDescription = when (label) {
+            "▶" -> "Запустить"
+            "■" -> "Остановить"
+            else -> "Закрыть панель"
+        }
         setOnClickListener { action() }
     }
 
@@ -80,13 +103,20 @@ class FloatingWidgetService : Service() {
         private var touchY = 0f
         override fun onTouch(v: View, event: MotionEvent): Boolean {
             when (event.action) {
-                MotionEvent.ACTION_DOWN -> { startX = params.x; startY = params.y; touchX = event.rawX; touchY = event.rawY; return true }
+                MotionEvent.ACTION_DOWN -> {
+                    startX = params.x
+                    startY = params.y
+                    touchX = event.rawX
+                    touchY = event.rawY
+                    return true
+                }
                 MotionEvent.ACTION_MOVE -> {
                     params.x = startX + (event.rawX - touchX).toInt()
                     params.y = startY + (event.rawY - touchY).toInt()
                     panel?.let { windowManager.updateViewLayout(it, params) }
                     return true
                 }
+                MotionEvent.ACTION_UP -> return true
             }
             return false
         }
