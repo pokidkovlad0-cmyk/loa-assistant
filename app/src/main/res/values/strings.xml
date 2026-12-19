@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LOA Assistant</string>
+    <string name="accessibility_description">Помощник для управления событием «Исследование руин».</string>
+</resources>
