@@ -1,6 +1,7 @@
 package ru.loaassistant
 
 import android.app.Activity
+import android.media.projection.MediaProjectionManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -17,6 +18,31 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
+    companion object { private const val REQUEST_SCREEN_CAPTURE = 4102 }
+
+    @Deprecated("Activity result API retained for compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SCREEN_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) {
+                val serviceIntent = Intent(this, ScreenCaptureService::class.java).apply {
+                    putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data)
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent)
+                else startService(serviceIntent)
+                Toast.makeText(this, "Захват экрана разрешён", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "Захват экрана не разрешён", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun requestScreenCapture() {
+        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_SCREEN_CAPTURE)
+    }
+
     private lateinit var status: TextView
     private val bg = Color.rgb(15, 12, 31)
     private val panel = Color.rgb(31, 25, 55)
@@ -68,7 +94,7 @@ class MainActivity : Activity() {
             gap(this, 6)
             addView(text("Помощник для события «Исследование руин»", 14f))
             gap(this, 12)
-            addView(text("ВЕРСИЯ 0.4.2", 11f, Color.rgb(226, 211, 255), true))
+            addView(text("ВЕРСИЯ 0.4.4", 11f, Color.rgb(226, 211, 255), true))
         }
         page.addView(hero)
         gap(page, 14)
@@ -127,6 +153,9 @@ class MainActivity : Activity() {
             } else {
                 Toast.makeText(this, "Разрешение уже включено", Toast.LENGTH_SHORT).show()
             }
+        }.also { it.layoutParams = LinearLayout.LayoutParams(-1, dp(50)) })
+        permissions.addView(action("Разрешить захват экрана", Color.rgb(255, 202, 92)) {
+            requestScreenCapture()
         }.also { it.layoutParams = LinearLayout.LayoutParams(-1, dp(50)) })
         page.addView(permissions)
         gap(page, 12)
