@@ -5,47 +5,75 @@ import android.graphics.Color
 import kotlin.math.abs
 
 /**
- * Finds bright yellow question-mark glyphs on the Ruins map.
- *
- * This is a candidate detector, not a click authorization by itself:
- * callers must first verify the "Исследование руин" screen with OCR and
- * must stop if the expected number of candidates is not found.
+ * Image-based candidates for the six Ruins question marks and the green
+ * "Получить все" button. Coordinates are always derived from the live frame.
  */
 object RuinsScreenDetector {
     data class Target(val centerX: Float, val centerY: Float, val width: Int, val height: Int)
+    private data class Rect(var left: Int, var top: Int, var right: Int, var bottom: Int) {
+        val width get() = right - left + 1
+        val height get() = bottom - top + 1
+        val centerX get() = (left + right) / 2f
+        val centerY get() = (top + bottom) / 2f
+    }
 
-    fun findQuestionMarks(bitmap: Bitmap): List<Target> {
+    fun findQuestionMarks(bitmap: Bitmap): List<Target> =
+        findColorComponents(bitmap, 38f, 68f, 0.52f, 0.72f, 0.12f, 0.82f)
+            .filter { it.width in 4..42 && it.height in 8..48 }
+            .sortedWith(compareBy<Rect> { it.centerY }.thenBy { it.centerX })
+            .map { Target(it.centerX, it.centerY, it.width, it.height) }
+
+    fun findCollectAllButton(bitmap: Bitmap): Target? {
+        val candidates = findColorComponents(
+            bitmap, 82f, 165f, 0.28f, 0.38f, 0.72f, 0.99f
+        ).filter {
+            it.width >= bitmap.width * 0.075f &&
+                it.height >= bitmap.height * 0.025f &&
+                it.width <= bitmap.width * 0.55f &&
+                it.height <= bitmap.height * 0.16f
+        }
+        val best = candidates.maxByOrNull { it.width * it.height } ?: return null
+        return Target(best.centerX, best.centerY, best.width, best.height)
+    }
+
+    private fun findColorComponents(
+        bitmap: Bitmap,
+        minHue: Float,
+        maxHue: Float,
+        minSaturation: Float,
+        minValue: Float,
+        topFraction: Float,
+        bottomFraction: Float
+    ): List<Rect> {
         val width = bitmap.width
         val height = bitmap.height
         if (width < 200 || height < 120) return emptyList()
 
-        // Ignore the top HUD and lower navigation strip. The six kingdoms
-        // occupy the central/lower map area in the supplied reference image.
-        val left = (width * 0.08f).toInt()
-        val right = (width * 0.96f).toInt()
-        val top = (height * 0.12f).toInt()
-        val bottom = (height * 0.82f).toInt()
+        val left = (width * 0.06f).toInt()
+        val right = (width * 0.97f).toInt()
+        val top = (height * topFraction).toInt()
+        val bottom = (height * bottomFraction).toInt()
         val step = 2
         val cols = ((right - left) / step).coerceAtLeast(1)
         val rows = ((bottom - top) / step).coerceAtLeast(1)
         val mask = BooleanArray(cols * rows)
+        val hsv = FloatArray(3)
 
         for (gy in 0 until rows) {
             val y = top + gy * step
             for (gx in 0 until cols) {
                 val x = left + gx * step
-                val pixel = bitmap.getPixel(x, y)
-                val hsv = FloatArray(3)
-                Color.colorToHSV(pixel, hsv)
-                // Yellow glyphs: hue around yellow, bright and saturated.
+                Color.colorToHSV(bitmap.getPixel(x, y), hsv)
                 mask[gy * cols + gx] =
-                    hsv[0] in 38f..68f && hsv[1] >= 0.52f && hsv[2] >= 0.72f
+                    hsv[0] in minHue..maxHue &&
+                    hsv[1] >= minSaturation &&
+                    hsv[2] >= minValue
             }
         }
 
         val seen = BooleanArray(mask.size)
-        val components = ArrayList<Rect>()
         val queue = IntArray(mask.size)
+        val components = ArrayList<Rect>()
         for (index in mask.indices) {
             if (!mask[index] || seen[index]) continue
             var head = 0
@@ -79,18 +107,20 @@ object RuinsScreenDetector {
             }
             val w = maxX - minX + 1
             val h = maxY - minY + 1
-            if (count >= 5 && w in 2..24 && h in 3..30) {
-                components += Rect(minX * step + left, minY * step + top,
-                    maxX * step + left, maxY * step + top)
+            if (count >= 5 && w in 2..40 && h in 3..36) {
+                components += Rect(
+                    minX * step + left, minY * step + top,
+                    maxX * step + left, maxY * step + top
+                )
             }
         }
 
-        // Join the detached dot and curved body of a question mark.
+        // Join detached dot/body parts of the same question mark.
         val merged = ArrayList<Rect>()
         for (candidate in components.sortedBy { it.top }) {
             val match = merged.firstOrNull {
-                abs(it.centerX - candidate.centerX) <= 12 &&
-                    candidate.top - it.bottom in -3..18
+                abs(it.centerX - candidate.centerX) <= 20 &&
+                    candidate.top - it.bottom in -4..24
             }
             if (match == null) merged += candidate
             else {
@@ -100,17 +130,6 @@ object RuinsScreenDetector {
                 match.bottom = maxOf(match.bottom, candidate.bottom)
             }
         }
-
         return merged
-            .filter { it.width in 4..34 && it.height in 8..42 }
-            .sortedWith(compareBy<Rect> { it.centerY }.thenBy { it.centerX })
-            .map { Target(it.centerX, it.centerY, it.width, it.height) }
-    }
-
-    private data class Rect(var left: Int, var top: Int, var right: Int, var bottom: Int) {
-        val width get() = right - left + 1
-        val height get() = bottom - top + 1
-        val centerX get() = (left + right) / 2f
-        val centerY get() = (top + bottom) / 2f
     }
 }
