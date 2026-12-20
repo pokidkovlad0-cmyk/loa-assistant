@@ -117,7 +117,7 @@ class FloatingWidgetService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        buttons.addView(makeButton("▶  СТАРТ", Color.rgb(255, 207, 112), "Запустить автоматизацию") {
+        buttons.addView(makeButton("⌕  ПРОВЕРИТЬ", Color.rgb(255, 207, 112), "Проверить экран и найти значки вопроса") {
             val service = LoaAccessibilityService.instance
             val ok = service?.startRuinsRun() ?: false
             if (!ok) {
