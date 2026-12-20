@@ -1,23 +1,22 @@
 package ru.loaassistant
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.GestureDescription
-import android.graphics.Path
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 
+/**
+ * Fail-closed Ruins calibration stage.
+ * Start checks the live frame and OCR but sends no gestures until visual
+ * candidates have been calibrated against real device screenshots.
+ */
 class LoaAccessibilityService : AccessibilityService() {
-    private val handler = Handler(Looper.getMainLooper())
-    @Volatile private var running = false
-    @Volatile var lastError: String = "Служба подключена, автоматизация не запускалась."
+    @Volatile var lastError: String = "Служба подключена. Ожидаю захват экрана."
         private set
-    private var kingdomPoints: List<Pair<Float, Float>> = emptyList()
-    private var questionPoints: List<Pair<Float, Float>> = emptyList()
-    private var collectPoint = Pair(0f, 0f)
-    private var rewardPoint = Pair(0f, 0f)
-    private var kingdomIndex = 0
-    private var questionIndex = 0
+    @Volatile private var running = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var analysisToken = 0
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -26,6 +25,7 @@ class LoaAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
     override fun onInterrupt() {
         stopRuinsRun()
         lastError = "Android прервал работу службы."
@@ -33,107 +33,79 @@ class LoaAccessibilityService : AccessibilityService() {
 
     fun startRuinsRun(): Boolean {
         if (running) {
-            lastError = "Автоматизация уже выполняется."
+            lastError = "Проверка уже выполняется."
             return false
         }
-        val prefs = getSharedPreferences("loa", MODE_PRIVATE)
-        kingdomPoints = parsePoints(prefs.getString("kingdoms", "") ?: "")
-        questionPoints = parsePoints(prefs.getString("questions", "") ?: "")
-        val collect = parsePoint(prefs.getString("collect", "") ?: "")
-        val reward = parsePoint(prefs.getString("reward", "") ?: "")
-        if (kingdomPoints.size != 6 || questionPoints.size != 10 || collect == null || reward == null) {
-            lastError = "Не заданы координаты элементов игры. Автораспознавание экрана ещё не реализовано, поэтому запуск невозможен."
+
+        val frame = ScreenCaptureService.latestBitmap
+        if (frame == null || frame.isRecycled) {
+            lastError = "Нет кадра экрана. Сначала разреши захват экрана Android."
             return false
         }
-        collectPoint = collect
-        rewardPoint = reward
+
+        val snapshot = try {
+            frame.copy(Bitmap.Config.ARGB_8888, false)
+        } catch (_: Exception) {
+            null
+        }
+        if (snapshot == null) {
+            lastError = "Не удалось получить кадр. Повтори захват экрана."
+            return false
+        }
+
         running = true
-        kingdomIndex = 0
-        questionIndex = 0
-        lastError = "Запуск: отправляю первое нажатие."
-        tapKingdom()
+        val token = ++analysisToken
+        lastError = "Проверяю экран и ищу значки «?»…"
+
+        val candidates = try {
+            RuinsScreenDetector.findQuestionMarks(snapshot)
+        } catch (_: Exception) {
+            snapshot.recycle()
+            running = false
+            lastError = "Ошибка анализа изображения. Нажатия не выполнялись."
+            return false
+        }
+
+        ScreenTextAnalyzer.recognize(snapshot) { hits, error ->
+            snapshot.recycle()
+            if (!running || token != analysisToken) return@recognize
+            running = false
+
+            if (error != null || hits == null) {
+                lastError = "Не удалось распознать текст экрана. Нажатия не выполнялись."
+                return@recognize
+            }
+
+            val visibleText = hits.joinToString(" ") { it.text }
+                .replace(" ", "")
+                .replace("O", "0")
+                .replace("o", "0")
+            val attemptsFound = Regex("(60|59|58|57|56|55|54|53|52|51|50)/60")
+                .containsMatchIn(visibleText)
+
+            lastError = when {
+                !attemptsFound ->
+                    "Экран не подтверждён: счётчик попыток /60 не найден. Нажатия запрещены."
+                candidates.size != 6 ->
+                    "Счётчик найден, но детектор видит значков-кандидатов: ${candidates.size}/6. Нужна калибровка; нажатия запрещены."
+                else ->
+                    "Найден экран-кандидат и 6 значков «?». Проверка завершена; позиции нужно подтвердить, нажатия не выполнялись."
+            }
+        }
         return true
     }
 
     fun stopRuinsRun() {
         running = false
+        analysisToken++
         handler.removeCallbacksAndMessages(null)
-        lastError = "Автоматизация остановлена."
+        lastError = "Проверка остановлена."
     }
 
-    private fun tapKingdom() {
-        if (!running) return
-        if (kingdomIndex >= kingdomPoints.size) {
-            performGlobalAction(GLOBAL_ACTION_BACK)
-            running = false
-            lastError = "Цикл завершён."
-            return
-        }
-        tap(kingdomPoints[kingdomIndex]) {
-            questionIndex = 0
-            handler.postDelayed({ tapQuestion() }, 1800)
-        }
-    }
-
-    private fun tapQuestion() {
-        if (!running) return
-        if (questionIndex >= questionPoints.size) {
-            handler.postDelayed({
-                tap(collectPoint) {
-                    handler.postDelayed({
-                        tap(rewardPoint) {
-                            handler.postDelayed({
-                                performGlobalAction(GLOBAL_ACTION_BACK)
-                                handler.postDelayed({
-                                    kingdomIndex++
-                                    tapKingdom()
-                                }, 1400)
-                            }, 1800)
-                        }
-                    }, 1800)
-                }
-            }, 300)
-            return
-        }
-        tap(questionPoints[questionIndex]) {
-            questionIndex++
-            lastError = "Королевство ${kingdomIndex + 1}: обработано значков ${questionIndex}/10."
-            handler.postDelayed({ tapQuestion() }, 8000)
-        }
-    }
-
-    private fun tap(point: Pair<Float, Float>, done: () -> Unit) {
-        if (!running) return
-        val path = Path().apply { moveTo(point.first, point.second) }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 100))
-            .build()
-        val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) {
-                if (running) done()
-            }
-            override fun onCancelled(gestureDescription: GestureDescription?) {
-                running = false
-                handler.removeCallbacksAndMessages(null)
-                lastError = "Android отменил жест. Проверь разрешение службы и экран игры."
-            }
-        }, null)
-        if (!accepted) {
-            running = false
-            handler.removeCallbacksAndMessages(null)
-            lastError = "Android не принял команду нажатия. Служба не может управлять экраном."
-        }
-    }
-
-    private fun parsePoints(raw: String): List<Pair<Float, Float>> =
-        raw.lines().mapNotNull { parsePoint(it) }
-
-    private fun parsePoint(raw: String): Pair<Float, Float>? {
-        val parts = raw.trim().split(",", ";", " ").filter { it.isNotBlank() }
-        if (parts.size != 2) return null
-        val x = parts[0].toFloatOrNull() ?: return null
-        val y = parts[1].toFloatOrNull() ?: return null
-        return Pair(x, y)
+    override fun onDestroy() {
+        stopRuinsRun()
+        instance = null
+        super.onDestroy()
     }
 
     companion object {
