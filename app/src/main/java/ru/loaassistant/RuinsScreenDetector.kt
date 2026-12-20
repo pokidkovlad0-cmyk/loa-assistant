@@ -107,7 +107,7 @@ object RuinsScreenDetector {
             }
             val w = maxX - minX + 1
             val h = maxY - minY + 1
-            if (count >= 5 && w in 2..40 && h in 3..36) {
+            if (count >= 5 && w in 2..120 && h in 3..60) {
                 components += Rect(
                     minX * step + left, minY * step + top,
                     maxX * step + left, maxY * step + top
