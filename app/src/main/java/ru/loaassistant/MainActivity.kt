@@ -94,7 +94,7 @@ class MainActivity : Activity() {
             gap(this, 6)
             addView(text("Помощник для события «Исследование руин»", 14f))
             gap(this, 12)
-            addView(text("ВЕРСИЯ 0.4.4", 11f, Color.rgb(226, 211, 255), true))
+            addView(text("ВЕРСИЯ 0.5.0", 11f, Color.rgb(226, 211, 255), true))
         }
         page.addView(hero)
         gap(page, 14)
@@ -103,11 +103,11 @@ class MainActivity : Activity() {
         controls.addView(text("Управление", 17f, gold, true))
         gap(controls, 6)
         controls.addView(text(
-            "Открой игру и используй плавающую панель поверх экрана.",
+            "Открой игру. Для надёжной проверки сначала перейди на экран «Исследование руин», затем нажми «Старт».",
             13f, muted
         ))
         gap(controls, 14)
-        controls.addView(action("⌕  ПРОВЕРИТЬ ЭКРАН", gold) {
+        controls.addView(action("▶  СТАРТ", gold) {
             val service = LoaAccessibilityService.instance
             if (service == null) {
                 status.text = "Служба специальных возможностей выключена. Включи её ниже."
@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         status.setPadding(dp(4), dp(8), dp(4), dp(8))
         page.addView(status)
         page.addView(text(
-            "Текущий этап: проверка захвата экрана и поиск значков «?». Нажатия отключены до проверки распознавания на устройстве.",
+            "Режим «Исследование руин»: проверка экрана, последовательный сбор шести королевств, ожидание 8 секунд после каждого нажатия и получение общей награды. При любой ошибке бот останавливается.",
             11f, muted
         ))
         setContentView(ScrollView(this).apply {
