@@ -220,32 +220,14 @@ class LoaAccessibilityService : AccessibilityService() {
                 fail("Кнопка награды нажата. Окно не подтверждено; проверь игру вручную.")
                 return@recognize
             }
-            val frame = copyLatestFrame()
-            if (frame == null) {
-                fail("Окно награды найдено, но кадр недоступен.")
-                return@recognize
-            }
-            val w = frame.width
-            val h = frame.height
-            frame.recycle()
-            lastError = "Награда получена. Закрываю подтверждённое окно…"
-            tap(rewardTitle.centerX, rewardTitle.centerY, w, h) { success ->
-                if (!isCurrent(token)) return@tap
-                if (!success) {
-                    fail("Не удалось закрыть окно награды. Закрой его вручную.")
-                    return@tap
-                }
-                handler.postDelayed({
-                    if (!isCurrent(token)) return@postDelayed
-                    val returned = performGlobalAction(GLOBAL_ACTION_BACK)
-                    lastError = if (returned) {
-                        "Задание «Исследование руин» завершено. Возврат назад выполнен."
-                    } else {
-                        "Награда закрыта. Вернись на главный экран вручную."
-                    }
-                    running = false
-                }, 900)
-            }
+
+            // OCR locates the reward title, not the dialog's close control.
+            // Never tap the title or issue BACK blindly: stop for a safe manual
+            // close until a real close-button visual template is calibrated.
+            running = false
+            analysisToken++
+            handler.removeCallbacksAndMessages(null)
+            lastError = "Окно награды распознано. Автоматические нажатия остановлены: закрой окно вручную, чтобы не нажать не ту область."
         }
     }
 
