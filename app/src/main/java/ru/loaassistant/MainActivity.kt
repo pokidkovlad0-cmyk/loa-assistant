@@ -107,7 +107,7 @@ class MainActivity : Activity() {
             13f, muted
         ))
         gap(controls, 14)
-        controls.addView(action("▶  ЗАПУСТИТЬ АВТОМАТИЗАЦИЮ", gold) {
+        controls.addView(action("⌕  ПРОВЕРИТЬ ЭКРАН", gold) {
             val service = LoaAccessibilityService.instance
             if (service == null) {
                 status.text = "Служба специальных возможностей выключена. Включи её ниже."
@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         status.setPadding(dp(4), dp(8), dp(4), dp(8))
         page.addView(status)
         page.addView(text(
-            "Автоматизация пока тестовая: распознавание элементов игры ещё нужно проверить на твоём устройстве.",
+            "Текущий этап: проверка захвата экрана и поиск значков «?». Нажатия отключены до проверки распознавания на устройстве.",
             11f, muted
         ))
         setContentView(ScrollView(this).apply {
